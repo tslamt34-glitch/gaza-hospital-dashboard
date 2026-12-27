@@ -1316,14 +1316,14 @@ function auditHTML(){
   const rows=Object.keys(D.stdv).map(k=>{const v=D.stdv[k],dv=D.devices.some(d=>d.key===k),sd=(v.lo+v.hi)/2,lo=Math.min(v.lo,v.hi),hi=Math.max(v.lo,v.hi);
     const cells=GOVS.map(g=>{const exact=sd*POP[g]/v.per,n=(dv?gv(g).devneed:gv(g).need)[k],nn=n?n[0]:0,rate=POP[g]?nn/POP[g]*v.per:0;
       const okc=Math.ceil(+exact.toFixed(6))===nn||(nn===0&&exact===0);cnt++;if(!okc)bad++;
-      return `<td><bdi dir="ltr">${f2(exact)} → <b>${nn}</b></bdi>${Math.abs(rate-sd)>.005?` <small>(${f2(rate)})</small>`:''}${okc?'':' ⚠'}</td>`}).join('');
+      return `<td><b>${nn}</b>${okc?'':' ⚠'}</td>`}).join('');
     return `<tr><td>${esc(en?trs(allLabel(k)):allLabel(k))}</td><td><bdi dir="ltr">${lo===hi?f2(lo):f2(lo)+'–'+f2(hi)}</bdi> ${v.per===1e6?T('لكل مليون','per million'):T('لكل 100,000','per 100,000')}</td>${cells}</tr>`}).join('');
   const dl=GOVS.map(g=>{const p=+D.dial.pat[g]||0,r=D.dial.ratio||4,e=Math.ceil(p/r),n=(devNeed(g,'dial').r||[0])[0];cnt++;if(e!==n)bad++;return `<li>${GN(g)}: ${F(p)} ${T('مريض','patients')} ÷ ${r} → <b>${n}</b> ${T('جهاز','devices')}${e===n?'':' ⚠'}</li>`}).join('');
   const bt=+D.births.total||0,ps=GOVS.reduce((a,g)=>a+POP[g],0);
   const bl=GOVS.map(g=>{const bg=bt*POP[g]/ps,ex=2.6*bg/1000,a=(gv(g).need.scbu||[0])[0],b=(gv(g).need.nicu||[0])[0],k=(gv(g).need.kiosk||[0])[0],ek=1.5*bg/1000;cnt++;const o=a===Math.ceil(+(ex/2).toFixed(6))&&b===a&&k===Math.ceil(+ek.toFixed(6));if(!o)bad++;return `<li>${GN(g)}: ${T('ولادات','deliveries')} <bdi dir="ltr">${F(Math.round(bg))}</bdi> → ${T('الحضانات بالمعيار 2.6','incubators at 2.6')}: <bdi dir="ltr">${f2(ex)}</bdi> = SCBU <b>${a}</b> + NICU <b>${b}</b>; ${T('كشك الولادة','delivery kiosk')} <bdi dir="ltr">${f2(ek)}</bdi> → <b>${k}</b>${o?'':' ⚠'}</li>`}).join('');
-  return `<div class="cr-sec"><h3>${T('مراجعة الاحتساب','Calculation review')}</h3><span>${T('كل خلية: الناتج الدقيق ← الاحتياج المعتمد (المقرّب لأعلى لسرير أو جهاز كامل). بين القوسين المعدل الفعلي بعد التقريب إذا اختلف عن المعيار.','Each cell: exact result → adopted need (rounded up to a whole bed or device). In brackets the effective rate after rounding when it differs from the standard.')}</span></div>
+  return `<div class="cr-sec"><h3>${T('مراجعة الاحتساب','Calculation review')}</h3><span>${T('كل خلية: الاحتياج المعتمد، مقرّب لأعلى إلى سرير أو جهاز كامل.','Each cell: the adopted need, rounded up to a whole bed or device.')}</span></div>
    <div class="card cr-card"><p class="cr-fn" style="margin:10px 14px">${bad?'⚠ '+T('خلايا لا تطابق القاعدة','cells do not match the rule')+': '+bad:'✓ '+T('تم التحقق من '+cnt+' خلية: كلها تطابق القاعدة (المعيار × السكان مقرباً لأعلى).','Checked '+cnt+' cells: all match the rule (standard × population, rounded up).')}</p>
-   <p class="cr-fn" style="margin:6px 14px">${(()=>{const c=D.stdv.ccu,g=GOVS0[1];if(!c)return T('المعيار المعتمد واحد في كل المحافظات. يختلف المعدل الفعلي قليلاً لأن الاحتياج يُقرَّب إلى سرير أو جهاز كامل.','The adopted standard is the same in every governorate. The effective rate differs slightly because need is rounded up to a whole bed or device.');const sd=(c.lo+c.hi)/2,ex=sd*POP[g]/c.per,n=Math.ceil(+ex.toFixed(6)),r=n/POP[g]*c.per;return T('المعيار المعتمد واحد في كل المحافظات (عناية القلب '+f2(sd)+' لكل 100,000). يختلف المعدل الفعلي قليلاً لأن الاحتياج يُقرَّب إلى سرير كامل: '+f2(ex)+' سريراً في '+SH[g]+' تصبح '+n+' فيظهر '+f2(r)+'.','The adopted standard is the same in every governorate (CCU '+f2(sd)+' per 100,000). The effective rate differs slightly because need is rounded up to a whole bed: '+f2(ex)+' beds in '+trs(SH[g])+' becomes '+n+', showing '+f2(r)+'.')})()}</p>
+   <p class="cr-fn" style="margin:6px 14px">${T('المعيار المعتمد واحد في كل المحافظات، ويُقرَّب الاحتياج إلى سرير أو جهاز كامل.','The adopted standard is the same in every governorate; need is rounded up to a whole bed or device.')}</p>
    <div class="scroll"><table class="std-t cr-t" style="min-width:640px"><thead><tr><th>${T('الخدمة','Service')}</th><th>${T('المعيار','Standard')}</th>${GOVS.map(g=>`<th>${GN(g)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
    <ul class="cr-fn" style="margin:10px 14px">${dl}${bl}<li>${T('الحضانات وكشك الولادة: الاحتياج = المعيار × (ولادات المحافظة ÷ 1000)، وتُوزَّع الولادات بنسبة السكان. لكلٍّ من SCBU وNICU نصف معيار الحضانات (1.3 لكل 1000)، فمجموعهما = 2.6 لكل 1000 ولادة.','Incubators and delivery kiosk: need = standard × (governorate deliveries ÷ 1000), deliveries spread by population share. SCBU and NICU each take half of the incubator standard (1.3 per 1000), so together they equal 2.6 per 1000 deliveries.')}</li></ul></div>`;
 }
@@ -1331,7 +1331,7 @@ function stdDoc(){criteriaPage()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-crd]');if(b){editTab='pop';showView('edit')}});
 function repStd(){
   const R=stdRows();
-  return {title:'معايير الخدمات حسب المرحلة',sheets:[{name:'المعايير',head:['المجموعة','الخدمة','قبل الحرب (العدد)','معيار ما قبل الحرب','معيار التعافي المبكر','معيار التعافي المستدام','المعتمد حالياً في الاحتساب',...GOVS.map(g=>'الاحتياج: '+SH[g]),'خانة الملف'],rows:R.map(r=>[r.grp,r.label,r.bp||'-',r.pw||'-',r.er||'-',r.su||'-',adoptedStd(r)||'-',...GOVS.map(g=>{const o=crNeed(r.key,g);return o?rng(o.r):'-'}),(r.c||'')+'(الصفوف 7 و9 و10 و11)'])},{name:'ملاحظات الملف',head:['المصدر','النص'],rows:STD_FILE_NOTES}]};
+  return {title:'معايير الخدمات حسب المرحلة',sheets:[{name:'المعايير',head:['المجموعة','الخدمة','قبل الحرب (العدد)','معيار ما قبل الحرب','معيار التعافي المبكر','معيار التعافي المستدام','المعتمد حالياً في الاحتساب',...GOVS.map(g=>'الاحتياج: '+SH[g])],merge:[0],rows:R.map(r=>[r.grp,r.label,r.bp||'-',r.pw||'-',r.er||'-',r.su||'-',adoptedStd(r)||'-',...GOVS.map(g=>{const o=crNeed(r.key,g);return o?rng(o.r):'-'})])}]};
 }
 function notes(){
   const T0=(a,b)=>LANG==='en'?b:a;
@@ -1482,15 +1482,14 @@ function comparePage(){
     const need=ns.length?ns.reduce((a,r)=>a+mid(r),0):null;
     return {s,pw,cur,need,part:ns.length&&ns.length<GOVS.length,raw:String((D.std[s.key]||{}).bp||'')};
   });
-  const full=rows.filter(r=>r.pw!=null&&r.need!=null&&!r.part);
-  const tp=full.reduce((a,r)=>a+r.pw,0),tc=full.reduce((a,r)=>a+r.cur,0),tn=full.reduce((a,r)=>a+r.need,0);
-  const out=rows.filter(r=>!full.includes(r)).map(r=>r.s.label);
+  const tp=rows.reduce((a,r)=>a+(r.pw||0),0),tc=rows.reduce((a,r)=>a+r.cur,0),tn=rows.reduce((a,r)=>a+(r.need||0),0);
+  const noPw=rows.filter(r=>r.pw==null).map(r=>r.s.label),noNeed=rows.filter(r=>r.need==null).map(r=>r.s.label);
   const pct=(a,b)=>b?Math.round(a/b*100):null;
   const cls=p=>p==null?'na':p>=75?'ok':p>=50?'warn':'bad';
   const tile=(c,t,v,sub)=>`<div class="cmp-t" style="--tc:${c}"><span>${t}</span><b>${F(v)}</b><small>${sub}</small></div>`;
   let h=`<div class="sec-h"><div><h2>${T('ثلاثة أرقام لكل خدمة','Three figures for each service')}</h2></div><span class="sub">${T('الاحتياج الكلي = معيار التعافي المبكر المعتمد × السكان، مجموع كل المحافظات (راجع صفحة معايير الاحتساب)','Total need = adopted early-recovery standard × population, summed over all governorates (see Calculation Standards)')}</span></div>`;
-  h+=`<div class="cmp-tiles">${tile('#94a3b8',T('قبل الحرب','Pre-war'),tp,T('أسرة الخدمات المقارَنة','beds of compared services'))}${tile('#0ea5e9',T('الحالي','Current'),tc,T(`${pct(tc,tp)}% مما قبل الحرب`,`${pct(tc,tp)}% of pre-war`))}${tile('#f59e0b',T('الاحتياج الكلي في التعافي المبكر','Total early-recovery need'),tn,T(`التغطية الحالية ${pct(tc,tn)}%`,`current coverage ${pct(tc,tn)}%`))}</div>`;
-  h+=`<p class="nd2" style="margin:8px 2px 16px">${T('المجاميع أعلاه للخدمات التي تتوفر لها الأرقام الثلاثة معاً. غير المشمولة: ','Totals above cover services that have all three figures. Not included: ')}${esc(out.join('، '))}.</p>`;
+  h+=`<div class="cmp-tiles">${tile('#94a3b8',T('قبل الحرب','Pre-war'),tp,T('كل الخدمات','all services'))}${tile('#0ea5e9',T('الحالي','Current'),tc,T(`${pct(tc,tp)}% مما قبل الحرب`,`${pct(tc,tp)}% of pre-war`))}${tile('#f59e0b',T('الاحتياج الكلي في التعافي المبكر','Total early-recovery need'),tn,T(`التغطية الحالية ${pct(tc,tn)}%`,`current coverage ${pct(tc,tn)}%`))}</div>`;
+  h+=`<p class="nd2" style="margin:8px 2px 16px">${T('المجاميع أعلاه تشمل كل الخدمات. الخدمة التي ليس لها رقم في المرجع لا يُضاف لها شيء في ذلك العمود. بلا عدد قبل الحرب: ','Totals above include all services. A service with no figure in the reference adds nothing to that column. No pre-war count: ')}${esc(noPw.join('، ')||'-')}${T('. بلا احتياج: ','. No need: ')}${esc(noNeed.join('، ')||'-')}.</p>`;
   let last='';
   HG.forEach(([gn,gc])=>{
     const rs=rows.filter(r=>r.s.group===gn);if(!rs.length)return;
@@ -3188,16 +3187,16 @@ function repDev(){
   D.devices.forEach(d=>GOVS.forEach(g=>{const dn=devNeed(g,d.key);rows.push([d.label,SH[g],gv(g).dev[d.key],dn.r?rng(dn.r)+(dn.shared?' (مشترك للجنوب)':''):'لم يتم تحديده',dn.st?Math.round(dn.st.p):'',((gv(g).notes||{})[d.key]||[]).join(' | ')])}));
   return {title:'الخدمات المساندة والأجهزة',sheets:[{name:'الغسيل الكلوي',head:['المحافظة','عدد المرضى','الأجهزة الموجودة','مرضى لكل جهاز','الأجهزة اللازمة حسب المرضى (جهاز لكل '+D.dial.ratio+')','الاحتياج في الملف','التغطية %','العجز (-) أو الفائض (+) بالأجهزة'],rows:GOVS.map(g=>{const p=+D.dial.pat[g]||0,d=gv(g).dev.dial,dn=devNeed(g,'dial'),nd=Math.ceil(p/D.dial.ratio);return [SH[g],p,d,d?+(p/d).toFixed(1):'',nd,dn.r?rng(dn.r):'لم يتم تحديده',dn.st?Math.round(dn.st.p):'',d-nd]})},{name:'الأجهزة',head:['الجهاز','المحافظة','الموجود','الاحتياج','التغطية %','ملاحظات من الملف'],rows}]};
 }
-function repGrand(withDev){
+function repGrand(withDev,devOnly){
   const en=LANG==='en',T=(a,b)=>en?b:a,cfK=cfNurKey(),DG=T('الخدمات المساندة والأجهزة','Support services and devices');
-  const cols=[];D.services.forEach(sv=>{cols.push({k:sv.key,l:sv.label,g:sv.group,cf:false});if(sv.key===cfK)cols.push({k:'cf',l:T('أسرة صديق الطفل (للمعرفة فقط)','Child-friendly beds (information only)'),g:'الحضانات',cf:true})});
+  const cols=[];if(!devOnly)D.services.forEach(sv=>{cols.push({k:sv.key,l:sv.label,g:sv.group,cf:false});if(sv.key===cfK)cols.push({k:'cf',l:T('أسرة صديق الطفل (للمعرفة فقط)','Child-friendly beds (information only)'),g:'الحضانات',cf:true})});
   if(withDev)D.devices.forEach(d=>cols.push({k:d.key,l:d.label,g:DG,cf:false,dev:true}));
   const cen=D.dial.centers||[],cenOf2=(h,g)=>cen.filter(c=>c.parent===h.name&&c.gov===g);
   const tot=h=>D.services.reduce((a,sv)=>a+(+h.beds[sv.key]||0),0);
   const val=(h,c,g)=>c.cf?(+h.cf||0):c.dev?((+h.dev[c.k]||0)-(c.k==='dial'?cenOf2(h,g).reduce((a,x)=>a+(+x.dev||0),0):0)):(+h.beds[c.k]||0);
   const hasDev=h=>D.devices.some(d=>(+h.dev[d.key]||0)>0);
   const blocks=GOVS.map(g=>{
-    const hs=gv(g).hospitals.filter(h=>withDev?(tot(h)>0||hasDev(h)):(!D.noCount.includes(h.name)&&tot(h)>0)).sort((a,b)=>(tot(b)-tot(a))||(String(a.name).localeCompare(String(b.name))));
+    const dsum=h=>D.devices.reduce((a,d)=>a+(+h.dev[d.key]||0),0),hs=gv(g).hospitals.filter(h=>devOnly?hasDev(h):withDev?(tot(h)>0||hasDev(h)):(!D.noCount.includes(h.name)&&tot(h)>0)).sort((a,b)=>devOnly?((dsum(b)-dsum(a))||String(a.name).localeCompare(String(b.name))):((tot(b)-tot(a))||(String(a.name).localeCompare(String(b.name)))));
     const rows=[];hs.forEach(h=>{const nm0=String(h.name).replace(/\s+/g,' ').trim(),devOnly=D.noCount.includes(h.name);
       rows.push({name:nm0+(devOnly?T(' (أجهزة فقط)',' (devices only)'):''),v:cols.map(c=>devOnly&&!c.dev?0:val(h,c,g)),t:devOnly?0:tot(h)});
       if(withDev)cenOf2(h,g).forEach(c=>rows.push({sub:true,name:String(c.name).replace(/\s+/g,' ').trim(),v:cols.map(cc=>cc.k==='dial'?(+c.dev||0):0),t:0}))});
@@ -3206,15 +3205,16 @@ function repGrand(withDev){
   const pw=cols.map(c=>c.cf?null:pwNum(c.k));
   const groups=[];cols.forEach(c=>{const l=groups[groups.length-1];if(l&&l[0]===c.g)l[1]++;else groups.push([c.g,1])});
   const nm=x=>en?trs(String(x)):x;
-  const title=withDev?T('التقرير الشامل مع الخدمات المساندة والأجهزة','Comprehensive report with support services and devices'):T('التقرير الشامل','Comprehensive report');
-  const ti=withDev?cols.findIndex(c=>c.dev):-1,ins=(a,x)=>ti<0?[...a,x]:[...a.slice(0,ti),x,...a.slice(ti)];
-  const head=[T('المحافظة','Governorate'),T('المستشفى','Hospital'),...ins(cols.map(c=>nm(c.l)),withDev?T('إجمالي الأسرة (لا يشمل الأجهزة والخدمات المساندة)','Total beds (excludes support services and devices)'):T('إجمالي الأسرة','Total beds'))];
-  const rows=[];blocks.forEach(b=>b.rows.forEach(r=>rows.push([nm(SH[b.g]),nm(r.name),...ins(r.v,r.t||'')])));
-  rows.push([T('الإجمالي','Total'),withDev?T('المجموع','Total'):T('مجموع الأسرة','Total beds'),...ins(tv,tt)]);
-  rows.push([T('قبل الحرب','Pre-war'),withDev?T('المجموع قبل الحرب','Pre-war total'):T('مجموع الأسرة قبل الحرب','Pre-war beds'),...ins(pw.map(x=>x==null?'':x),'')]);
-  return {title,a3:{cols,groups,blocks,tv,tt,pw,nm,dev:!!withDev,ti},sheets:[{name:title.slice(0,31),head,rows}]};
+  const title=devOnly?T('التقرير الشامل للخدمات المساندة والأجهزة','Comprehensive report of support services and devices'):withDev?T('التقرير الشامل مع الخدمات المساندة والأجهزة','Comprehensive report with support services and devices'):T('التقرير الشامل','Comprehensive report');
+  const ti=withDev&&!devOnly?cols.findIndex(c=>c.dev):-1,ins=(a,x)=>ti<0?[...a,x]:[...a.slice(0,ti),x,...a.slice(ti)];
+  const head=[T('المحافظة','Governorate'),T('المستشفى','Hospital'),...(devOnly?cols.map(c=>nm(c.l)):ins(cols.map(c=>nm(c.l)),withDev?T('إجمالي الأسرة (لا يشمل الأجهزة والخدمات المساندة)','Total beds (excludes support services and devices)'):T('إجمالي الأسرة','Total beds')))];
+  const rows=[];blocks.forEach(b=>b.rows.forEach(r=>rows.push([nm(SH[b.g]),nm(r.name),...(devOnly?r.v:ins(r.v,r.t||''))])));
+  rows.push([T('الإجمالي','Total'),withDev?T('المجموع','Total'):T('مجموع الأسرة','Total beds'),...(devOnly?tv:ins(tv,tt))]);
+  rows.push([T('قبل الحرب','Pre-war'),withDev?T('المجموع قبل الحرب','Pre-war total'):T('مجموع الأسرة قبل الحرب','Pre-war beds'),...(devOnly?pw.map(x=>x==null?'':x):ins(pw.map(x=>x==null?'':x),''))]);
+  return {title,a3:{cols,groups,blocks,tv,tt,pw,nm,dev:!!withDev,ti,nt:!!devOnly},sheets:[{name:title.slice(0,31),head,rows}]};
 }
 function repGrand2(){return repGrand(true)}
+function repGrand3(){return repGrand(true,true)}
 function repFull(){
   const head=['المحافظة','المستشفى',...D.services.map(s=>s.label),...D.devices.map(d=>d.label),'أسرة صديق الطفل (للمعرفة فقط، غير مضمّنة في الإجمالي)'];
   const rows=[];GOVS.forEach(g=>gv(g).hospitals.forEach(h=>rows.push([SH[g],h.name,...D.services.map(s=>h.beds[s.key]),...D.devices.map(d=>h.dev[d.key]),+h.cf||0])));
@@ -3231,6 +3231,7 @@ const REPORTS=[
   ['field','المستشفيات الميدانية','أعدادها وأسرتها وتوزيعها على المحافظات والتخصصات',repField],
   ['grand','التقرير الشامل','كل المستشفى مقابل كل خدمة حسب المحافظات، مع مجموع الأسرة والأسرة قبل الحرب، مصمم للطباعة على ورق A3 بالعرض',()=>repGrand()],
   ['grand2','التقرير الشامل مع الخدمات المساندة والأجهزة','نفس شكل التقرير الشامل مع أعمدة الأجهزة والخدمات المساندة (الغسيل الكلوي، القسطرة، الأشعة، غرف العمليات...)، لورق A3 بالعرض',repGrand2],
+  ['grand3','التقرير الشامل للخدمات المساندة والأجهزة','المستشفيات (ومراكز الغسيل والجهات التي لديها أجهزة فقط) مقابل الأجهزة والخدمات المساندة، بلا عمود إجمالي، مع المجموع في آخر صف والمجموع قبل الحرب، لورق A3 بالعرض',repGrand3],
   ['full','البيانات الكاملة','كل مستشفى مع كل خدمة وجهاز، مناسبة للتحليل في Excel',repFull]];
 const FORMATS=[['xlsx','Excel','جدول بأوراق متعددة'],['csv','CSV','جدول نصي بسيط'],['html','صفحة HTML','تقرير مرئي قابل للطباعة'],['md','نص Markdown','للصق في مستند أو رسالة'],['json','JSON','بيانات للبرمجة والاستيراد']];
 const blobDL={save:async({filename,data})=>{
@@ -3264,10 +3265,10 @@ function toHTMLA3(rep){
   const A=rep.a3,en=LANG==='en',T=(a,b)=>en?b:a,nm=A.nm,z=v=>v?F(v):'';
   const gc={'غزة':'#dbeafe','الوسطى':'#dcfce7','خانيونس':'#fef3c7'};
   const th=A.cols.map(c=>`<th class="v${c.cf?' cf':c.dev?' dv':''}"><div>${esc(nm(c.l))}</div></th>`).join('');
-  const TT=A.ti>=0,tth=`<th class="tt" rowspan="2">${A.dev?T('إجمالي الأسرة<br>(لا يشمل الأجهزة والخدمات المساندة)','Total beds<br>(excludes support services and devices)'):T('الإجمالي','Total')}</th>`;
-  let gh=A.groups.map(([g,n])=>(TT&&A.cols.findIndex(c=>c.dev)>=0&&A.groups.findIndex(x=>x[0]===g)===A.groups.length-1&&A.dev?tth:'')+`<th colspan="${n}" class="gh">${esc(nm(g))}</th>`).join('');
+  const NT=!!A.nt,TT=A.ti>=0||NT,tth=`<th class="tt" rowspan="2">${A.dev?T('إجمالي الأسرة<br>(لا يشمل الأجهزة والخدمات المساندة)','Total beds<br>(excludes support services and devices)'):T('الإجمالي','Total')}</th>`;
+  let gh=A.groups.map(([g,n])=>(!NT&&TT&&A.cols.findIndex(c=>c.dev)>=0&&A.groups.findIndex(x=>x[0]===g)===A.groups.length-1&&A.dev?tth:'')+`<th colspan="${n}" class="gh">${esc(nm(g))}</th>`).join('');
   let body='';
-  A.blocks.forEach(b=>{body+=`<tr class="gv"><td colspan="${A.cols.length+2}" style="background:${gc[b.g]||'#e5e7eb'}">${esc(nm(SH[b.g]))}</td></tr>`;
+  A.blocks.forEach(b=>{body+=`<tr class="gv"><td colspan="${A.cols.length+(NT?1:2)}" style="background:${gc[b.g]||'#e5e7eb'}">${esc(nm(SH[b.g]))}</td></tr>`;
     b.rows.forEach(r=>{body+=`<tr${r.sub?' class="sb"':''}><td class="hn"${r.sub?' style="padding-inline-start:18px;font-weight:600"':''}>${esc(nm(r.name))}</td>${r.v.map((v,i)=>(i===A.ti?`<td class="tt">${r.t?F(r.t):''}</td>`:'')+`<td${A.cols[i].cf?' class="cf"':A.cols[i].dev?' class="dv"':''}>${z(v)}</td>`).join('')}${TT?'':`<td class="tt">${r.t?F(r.t):''}</td>`}</tr>`})});
   const tr1=`<tr class="sum"><td class="hn">${A.dev?T('المجموع','Total'):T('مجموع الأسرة','Total beds')}</td>${A.tv.map((v,i)=>(i===A.ti?`<td class="tt">${F(A.tt)}</td>`:'')+`<td${A.cols[i].cf?' class="cf"':''}>${F(v)}</td>`).join('')}${TT?'':`<td class="tt">${F(A.tt)}</td>`}</tr>`;
   const tr2=`<tr class="pre"><td class="hn">${A.dev?T('المجموع قبل الحرب','Pre-war total'):T('مجموع الأسرة قبل الحرب','Pre-war beds')}</td>${A.pw.map((v,i)=>(i===A.ti?'<td></td>':'')+`<td>${v==null?'':F(v)}</td>`).join('')}${TT?'':'<td></td>'}</tr>`;
@@ -3293,11 +3294,12 @@ tbody tr:nth-child(even) td:not(.cf):not(.tt):not(.dv){background:#f8fafd}
 @media print{body{padding:0;background:#fff}.bar0{display:none}.sheet{padding:0;max-width:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}}
 </style></head><body><div class="bar0"><button type="button" onclick="window.print()">${T('طباعة (A3 بالعرض)','Print (A3 landscape)')}</button></div><div class="sheet"><div class="hd"><div><h1>${esc(rep.title)}</h1><small>${esc(ORG())} · ${esc(UNIT())} · ${esc(MOH())}</small></div><small>${T('تاريخ التقرير','Report date')} ${todayS()}</small></div>
 <table><thead><tr><th class="hn" rowspan="2">${T('المستشفى','Hospital')}</th>${gh}${TT&&A.dev?'':tth}</tr><tr>${th}</tr></thead><tbody>${body}${tr1}${tr2}</tbody></table>
-<div class="nt">${T((A.dev?'الأجهزة والخدمات المساندة مجمّعة حسب مكانها، ومراكز الغسيل الميداني تظهر تحت مستشفاها. ':'')+'أسرة صديق الطفل للمعرفة فقط ولا تدخل في أي مجموع. الخلايا الفارغة تعني عدم وجود أسرة. أسرة ما قبل الحرب كما وردت في الملف المرجعي، وتُترك فارغة للخدمات التي لم يرد لها عدد.','Child-friendly beds are for information only and are not included in any total. Empty cells mean none. Pre-war figures are as given in the reference file and are left empty where no figure exists.')}</div></div><script>if(location.hash==='#print')setTimeout(function(){window.print()},700)<\/script></body></html>`;
+<div class="nt">${A.nt?T('الأجهزة والخدمات المساندة مجمّعة حسب مكانها، ومراكز الغسيل الميداني تظهر تحت مستشفاها، والجهات التي لديها أجهزة فقط معلَّمة. الخلايا الفارغة تعني عدم وجود جهاز. أعداد ما قبل الحرب كما وردت في الملف المرجعي، وتُترك فارغة حيث لم يرد عدد.','Devices and support services are grouped by location; field dialysis centres appear under their hospital; entities with devices only are marked. Empty cells mean none. Pre-war figures are as given in the reference file and are left empty where none exists.'):T((A.dev?'الأجهزة والخدمات المساندة مجمّعة حسب مكانها، ومراكز الغسيل الميداني تظهر تحت مستشفاها. ':'')+'أسرة صديق الطفل للمعرفة فقط ولا تدخل في أي مجموع. الخلايا الفارغة تعني عدم وجود أسرة. أسرة ما قبل الحرب كما وردت في الملف المرجعي، وتُترك فارغة للخدمات التي لم يرد لها عدد.','Child-friendly beds are for information only and are not included in any total. Empty cells mean none. Pre-war figures are as given in the reference file and are left empty where no figure exists.')}</div></div><script>if(location.hash==='#print')setTimeout(function(){window.print()},700)<\/script></body></html>`;
 }
 function toHTML(rep){
   if(rep.a3)return toHTMLA3(rep);
-  const tb=s=>`<section><h2>${esc(s.name)}</h2><div class="w"><table><thead><tr>${s.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r=>`<tr>${r.map(x=>`<td>${esc(cell(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+  const mg=(s,ri,ci)=>{if(!s.merge||!s.merge.includes(ci))return 1;const v=String(cell(s.rows[ri][ci]));if(ri>0&&String(cell(s.rows[ri-1][ci]))===v&&s.merge.slice(0,s.merge.indexOf(ci)).every(c=>String(cell(s.rows[ri-1][c]))===String(cell(s.rows[ri][c]))))return 0;let n=1;while(ri+n<s.rows.length&&String(cell(s.rows[ri+n][ci]))===v)n++;return n};
+  const tb=s=>`<section><h2>${esc(s.name)}</h2><div class="w"><table><thead><tr>${s.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${s.rows.map((r,ri)=>`<tr>${r.map((x,ci)=>{const m=mg(s,ri,ci);return m===0?'':`<td${m>1?` rowspan="${m}" style="vertical-align:middle;font-weight:700;background:#f1f5f9"`:''}>${esc(cell(x))}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></section>`;
   return `<!doctype html><html lang="${LANG}" dir="${LANG==='en'?'ltr':'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(rep.title)}</title><style>
 :root{--ink:#16202e;--mut:#5b6676;--line:#dfe4ec;--navy:#10294a;--blue:#1c4f8f;--teal:#0f766e;--bg:#f3f6fa}
 *{box-sizing:border-box}
@@ -3331,6 +3333,7 @@ function toXLSX(rep){
     const aoa=[[ORG()],[rep.title],[],s.head,...s.rows.map(r=>r.map(cell))],ws=XLSX.utils.aoa_to_sheet(aoa);
     ws['!cols']=s.head.map((h,i)=>({wch:Math.min(42,Math.max(10,String(h).length+2,...s.rows.slice(0,60).map(r=>String(cell(r[i])).length+2)))}));
     let n=s.name.replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31),k=1;while(used.has(n))n=n.slice(0,28)+(++k);used.add(n);
+    if(s.merge){ws['!merges']=[];s.merge.forEach(ci=>{let i=0;while(i<s.rows.length){let j=i;while(j+1<s.rows.length&&String(cell(s.rows[j+1][ci]))===String(cell(s.rows[i][ci])))j++;if(j>i)ws['!merges'].push({s:{r:4+i,c:ci},e:{r:4+j,c:ci}});i=j+1}})}
     XLSX.utils.book_append_sheet(wb,ws,n)});
   wb.Props={Title:rep.title,Author:ORG(),Company:ORG()};
   wb.Workbook={Views:[{RTL:true}]};
@@ -3496,7 +3499,7 @@ themeInit();
 function trRep(r){
   if(LANG!=='en')return r;
   const T=v=>typeof v==='string'?trs(v):v;
-  return {title:T(r.title),sheets:r.sheets.map(s=>({name:T(s.name),head:s.head.map(T),rows:s.rows.map(row=>row.map(T))}))};
+  return {title:T(r.title),sheets:r.sheets.map(s=>({name:T(s.name),head:s.head.map(T),merge:s.merge,rows:s.rows.map(row=>row.map(T))}))};
 }
 
 /* ================= التشغيل ================= */
