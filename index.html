@@ -3172,10 +3172,13 @@ function repMatrix(){
   return {title:'الأسرة حسب التخصص والمحافظة',sheets:[{name:'الأسرة والاحتياج',head,rows}]};
 }
 function repGaps(){
-  const dl=GOVS.map(g=>({g,dn:devNeed(g,'dial')})).filter(o=>o.dn.r).map(o=>{const cur=gv(o.g).dev.dial;return {g:o.g,s:{group:'الخدمات المساندة',label:'الغسيل الكلوي (أجهزة)'},cur,r:o.dn.r,d:cur-o.dn.r[0]}});
-  const all=[...allGaps(),...dl].sort((a,b)=>a.d-b.d),HRg=all.some(x=>x.r[0]!==x.r[1]);
-  const rows=all.map(x=>[SH[x.g],x.s.group,x.s.label,x.cur,x.r[0],...(HRg?[x.r[1]]:[]),x.d,pct(x.cur,x.r),stText(x.cur,x.r)]);
-  return {title:'تقرير الفجوات عن الاحتياج',sheets:[{name:'الفجوات',head:['المحافظة','المجموعة','الخدمة','الموجود',HRg?'الحد الأدنى للاحتياج':'الاحتياج',...(HRg?['الحد الأعلى للاحتياج']:[]),'الفرق عن الاحتياج','التغطية %','الحالة'],rows}]};
+  const mk=(list,svc)=>{const HRg=list.some(x=>x.r[0]!==x.r[1]);
+    return {HRg,rows:list.map(x=>[SH[x.g],...(svc?[x.s.group,x.s.label]:[x.label+(x.shared?' (مشترك للجنوب)':'')]),x.cur,x.r[0],...(HRg?[x.r[1]]:[]),x.d,pct(x.cur,x.r),stText(x.cur,x.r)])}};
+  const sv=allGaps().sort((a,b)=>a.d-b.d),m1=mk(sv,true);
+  const dv=[];D.devices.forEach(d=>GOVS.forEach(g=>{const dn=devNeed(g,d.key);if(!dn.r)return;const cur=dn.shared?dn.cur:gv(g).dev[d.key];dv.push({g,label:d.label,shared:dn.shared,cur,r:dn.r,d:cur-dn.r[0]})}));
+  dv.sort((a,b)=>a.d-b.d);const m2=mk(dv,false);
+  const hd=(HRg,first)=>[ 'المحافظة',...first,'الموجود',HRg?'الحد الأدنى للاحتياج':'الاحتياج',...(HRg?['الحد الأعلى للاحتياج']:[]),'الفرق عن الاحتياج','التغطية %','الحالة'];
+  return {title:'تقرير الفجوات عن الاحتياج',sheets:[{name:'فجوات الخدمات',head:hd(m1.HRg,['المجموعة','الخدمة']),rows:m1.rows},{name:'فجوات الخدمات المساندة والأجهزة',head:hd(m2.HRg,['الخدمة المساندة / الجهاز']),rows:m2.rows}]};
 }
 function repHosp(){
   const cfH=h=>{const x=gv(h.g).hospitals.find(y=>y.name===h.name);return x?(+x.cf||0):0};
@@ -3221,17 +3224,34 @@ function repFull(){
   const meta={name:'معلومات',head:['البند','القيمة'],rows:[['تاريخ التصدير',todayS()],['مصدر البيانات','خريطة الخدمات الأساسية والمنقذة للحياة في كل المحافظات، 31.08.2026'],...GOVS.map(g=>['السكان المفترضون '+SH[g],POP[g]])]};
   return {title:'البيانات الكاملة لكل مستشفى',sheets:[{name:'الأسرة والأجهزة',head,rows},meta]};
 }
+function repAll(){
+  const own=h=>({gov:'حكومي',non:'غير حكومي'}[h.own]||'غير مصنف'),num=x=>x==null?'':x,nr=r=>r?(r[0]===r[1]?r[0]:r[0]+'-'+r[1]):'';
+  const noc=D.noCount||[],cen=(D.dial&&D.dial.centers)||[];
+  const h1={name:'الأسرة والأجهزة',head:['المحافظة','المستشفى','التصنيف','ميداني','أجهزة فقط (غير محسوب كمستشفى)',...D.services.map(s=>s.label),...D.devices.map(d=>d.label),'أسرة صديق الطفل (للمعرفة فقط، غير مضمّنة في الإجمالي)','خط العرض','خط الطول'],rows:[]};
+  GOVS.forEach(g=>gv(g).hospitals.forEach(h=>{const c=geoGet(h.name);h1.rows.push([SH[g],h.name,own(h),/ميداني/.test(h.name)?'نعم':'لا',noc.includes(h.name)?'نعم':'لا',...D.services.map(s=>+h.beds[s.key]||0),...D.devices.map(d=>+h.dev[d.key]||0),+h.cf||0,c?c[0]:'',c?c[1]:''])}));
+  const dg={name:'الغسيل الكلوي - المحافظات',head:['المحافظة','عدد المرضى','مريض لكل جهاز (المعيار)'],rows:GOVS.map(g=>[SH[g],+(D.dial.pat||{})[g]||0,D.dial.ratio])};
+  const dh={name:'الغسيل الكلوي - المستشفيات والمراكز',head:['النوع','الاسم','المحافظة','تتبع مستشفى','عدد الأجهزة','عدد المرضى'],rows:[
+    ...Object.keys(D.dial.hosp||{}).map(n=>{const g=GOVS.find(x=>gv(x).hospitals.some(h=>h.name===n)),h=g&&gv(g).hospitals.find(x=>x.name===n);return ['مستشفى',n,g?SH[g]:'','',h?(+h.dev.dial||0)-cen.filter(c=>c.parent===n&&c.gov===g).reduce((a,c)=>a+(+c.dev||0),0):'',+D.dial.hosp[n]||0]}),
+    ...cen.map(c=>['مركز ميداني',c.name,SH[c.gov]||c.gov,c.parent,+c.dev||0,+c.pat||0])]};
+  const pp={name:'السكان',head:['المحافظة','الحد الأدنى','الحد الأعلى','المعتمد في الاحتساب'],rows:GOVS.map(g=>{const r=D.popr[g]||[POP[g],POP[g]];return [SH[g],r[0],r[1],POP[g]]})};
+  const sd={name:'المعايير',head:['المجموعة','الخدمة','قبل الحرب (العدد)','معيار ما قبل الحرب','معيار التعافي المبكر','معيار التعافي المستدام','المعتمد: من','المعتمد: إلى','لكل (نسمة)'],rows:stdRows().map(r=>{const v=D.stdv[r.key]||{};return [r.grp,r.label,r.bp||'',r.pw||'',r.er||'',r.su||'',num(v.lo),num(v.hi),num(v.per)]})};
+  const nd={name:'الاحتياج',head:['المجموعة','الخدمة',...GOVS.map(g=>'الاحتياج: '+SH[g])],rows:stdRows().map(r=>[r.grp,r.label,...GOVS.map(g=>{const o=crNeed(r.key,g);return o?nr(o.r):''})])};
+  const ot={name:'الولادات والمشترك والملاحظات',head:['البند','القيمة'],rows:[['عدد الولادات المعتمد',D.births.total],['عدد الولادات الأساسي',D.births.base],['القسطرة المشتركة: المحافظات',(D.shared&&D.shared.cath?D.shared.cath.govs.map(g=>SH[g]||g).join('، '):'')],['القسطرة المشتركة: الاحتياج',D.shared&&D.shared.cath?nr(D.shared.cath.need):''],['جهات أجهزة فقط (غير محسوبة كمستشفيات)',noc.join('، ')]]};
+  const meta={name:'معلومات',head:['البند','القيمة'],rows:[['تاريخ التصدير',todayS()],['مصدر البيانات','خريطة الخدمات الأساسية والمنقذة للحياة في كل المحافظات، 31.08.2026'],['ملاحظة','هذا التقرير يضم كل بيانات المنصة بصيغة جدولية. للنسخة القابلة للاستعادة داخل المنصة استخدم صفحة النسخ الاحتياطي.']]};
+  return {title:'كل بيانات المنصة',sheets:[h1,dg,dh,pp,sd,nd,ot,meta]};
+}
 const REPORTS=[
   ['exec','الملخص التنفيذي','أبرز المؤشرات والعجوزات وأكبر المستشفيات في صفحة واحدة',repExec],
   ['matrix','الأسرة حسب التخصص والمحافظة','كل الخدمات مع الموجود والاحتياج ونسبة التغطية لكل محافظة',repMatrix],
   ['std','معايير الخدمات حسب المرحلة','ما قبل الحرب والتعافي المبكر والتعافي المستدام كما وردت في الملف',repStd],
-  ['gaps','الفجوات عن الاحتياج','كل حالات العجز والفائض مرتبة من الأكبر',repGaps],
+  ['gaps','الفجوات عن الاحتياج','كل حالات العجز والفائض مرتبة من الأكبر، الخدمات أولاً ثم الخدمات المساندة والأجهزة في جدول منفصل أسفلها',repGaps],
   ['hosp','المستشفيات','أسرة كل مستشفى حسب المجموعات وحصته من محافظته',repHosp],
   ['dev','الخدمات المساندة والأجهزة','الأجهزة والوحدات مقابل الاحتياج مع ملاحظات الملف',repDev],
   ['field','المستشفيات الميدانية','أعدادها وأسرتها وتوزيعها على المحافظات والتخصصات',repField],
   ['grand','التقرير الشامل','كل المستشفى مقابل كل خدمة حسب المحافظات، مع مجموع الأسرة والأسرة قبل الحرب، مصمم للطباعة على ورق A3 بالعرض',()=>repGrand()],
   ['grand2','التقرير الشامل مع الخدمات المساندة والأجهزة','نفس شكل التقرير الشامل مع أعمدة الأجهزة والخدمات المساندة (الغسيل الكلوي، القسطرة، الأشعة، غرف العمليات...)، لورق A3 بالعرض',repGrand2],
   ['grand3','التقرير الشامل للخدمات المساندة والأجهزة','المستشفيات (ومراكز الغسيل والجهات التي لديها أجهزة فقط) مقابل الأجهزة والخدمات المساندة، بلا عمود إجمالي، مع المجموع في آخر صف والمجموع قبل الحرب، لورق A3 بالعرض',repGrand3],
+  ['all','كل بيانات المنصة','كل ما في المنصة في ملف واحد: الأسرة والأجهزة والتصنيف والإحداثيات والغسيل والسكان والمعايير والاحتياج، لحفظها أو لنقلها أو مطابقتها',repAll],
   ['full','البيانات الكاملة','كل مستشفى مع كل خدمة وجهاز، مناسبة للتحليل في Excel',repFull]];
 const FORMATS=[['xlsx','Excel','جدول بأوراق متعددة'],['csv','CSV','جدول نصي بسيط'],['html','صفحة HTML','تقرير مرئي قابل للطباعة'],['md','نص Markdown','للصق في مستند أو رسالة'],['json','JSON','بيانات للبرمجة والاستيراد']];
 const blobDL={save:async({filename,data})=>{
