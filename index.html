@@ -108,8 +108,7 @@ section{margin-top:26px}
 .legend span{display:inline-flex;gap:6px;align-items:center}
 .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
 /* matrix */
-#matrix .cell.hdc{cursor:pointer}#matrix .cell.hdc:hover{box-shadow:0 0 0 2px var(--accent,#1d6fa5) inset}#matrix .cell.hdon{box-shadow:0 0 0 2px var(--accent,#1d6fa5) inset}
-#matrix .hd-row>td{background:var(--surface-2);padding:10px 12px;white-space:normal}.hd-box{max-width:620px}.hd-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.hd-t{width:100%;border-collapse:collapse;font-size:13px}.hd-t th,.hd-t td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:start;position:static}.hd-t .hd-tot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+.mxd-box{margin-top:14px}.mxd-h{margin-bottom:6px}.mxd-t{width:100%;border-collapse:collapse;font-size:13px}.mxd-t th,.mxd-t td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:start}.mxd-t .mxd-tot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
 .scroll{overflow-x:auto}
 table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 10px;text-align:center;white-space:nowrap}
@@ -1104,9 +1103,8 @@ function kpis(){
   document.getElementById('kpis').innerHTML=h;
 }
 
-let MXSEL=null;
 function matrix(){
-  const T=(a,b)=>LANG==='en'?b:a,gs=active();if(gs.length!==1)MXSEL=null;
+  const gs=active();
   let h=`<thead><tr><th class="name">الخدمة</th>${gs.map(g=>`<th><span class="dot" style="background:${GCOL[g]}"></span> ${SH[g]}</th>`).join('')}${gs.length>1?'<th>الإجمالي</th>':''}</tr></thead><tbody>`;
   let last='';
   for(const s of D.services){
@@ -1115,21 +1113,16 @@ function matrix(){
     for(const g of gs){
       const cur=gv(g).beds[s.key], r=gv(g).need[s.key], st=status(cur,r);
       const t=`<b>${s.label}</b><br>${GNAME[g]}<br>الحالي: ${F(cur)}<br>الاحتياج: ${r?rng(r):'لم يتم تحديده حاليا'}${st?`<br>التغطية: ${Math.round(st.p)}%${st.sur?' (فائض)':''}`:''}`;
-      const hd=gs.length===1&&cur>0;h+=`<td><div class="cell ${st?st.c:'na'}${hd?' hdc':''}${hd&&MXSEL===s.key?' hdon':''}" tabindex="0"${hd?` role="button" aria-expanded="${MXSEL===s.key}" data-hd="${s.key}" title="${T('اضغط لعرض توزيع الأسرة على المستشفيات','Click to see the beds by hospital')}"`:''} data-tip="${t.replace(/"/g,'&quot;')}"><b>${F(cur)}</b><small>${st?st.icon+' '+Math.round(st.p)+'%':'—'}</small></div></td>`;
+      h+=`<td><div class="cell ${st?st.c:'na'}" tabindex="0" data-tip="${t.replace(/"/g,'&quot;')}"><b>${F(cur)}</b><small>${st?st.icon+' '+Math.round(st.p)+'%':'—'}</small></div></td>`;
     }
     if(gs.length>1){const c=tot(s.key); const needs=GOVS.map(g=>gv(g).need[s.key]); const ok=needs.every(Boolean);
       const lo=ok?needs.reduce((a,r)=>a+r[0],0):null, hi=ok?needs.reduce((a,r)=>a+r[1],0):null;
       h+=`<td class="tot"><div class="tl"><span>الموجود</span><b>${F(c)}</b></div><div class="tl nd">${ok?`<span>الاحتياج</span><em>${rng([lo,hi])}</em>`:`<small class="nn">لم يتم تحديد الاحتياج حاليا</small>`}</div></td>`}
     h+='</tr>';
-    if(gs.length===1&&MXSEL===s.key){const g=gs[0],tt=gv(g).beds[s.key],hl=gv(g).hospitals.filter(x=>(+x.beds[s.key]||0)>0).sort((a,b)=>(b.beds[s.key]-a.beds[s.key])||String(a.name).localeCompare(String(b.name)));
-      h+=`<tr class="hd-row"><td colspan="3"><div class="hd-box"><div class="hd-h"><b>${T('توزيع','Distribution of')} ${s.label} ${T('على المستشفيات في','across hospitals in')} ${GNAME[g]}</b><button type="button" class="lnk hd-x" data-hd-x="1">${T('إغلاق','Close')}</button></div><table class="hd-t"><thead><tr><th>${T('المستشفى','Hospital')}</th><th>${T('عدد الأسرة','Beds')}</th><th>${T('الحصة من المحافظة','Share')}</th></tr></thead><tbody>${hl.map(x=>`<tr><td>${esc(x.name.trim())}${isField(x)?` <small class="nn">(${T('ميداني','field')})</small>`:''}</td><td><b>${F(x.beds[s.key])}</b></td><td>${tt?Math.round(x.beds[s.key]/tt*100)+'%':'—'}</td></tr>`).join('')}<tr class="hd-tot"><td>${T('المجموع','Total')} (${hl.length} ${T('مستشفى','hospitals')})</td><td><b>${F(hl.reduce((a,x)=>a+(+x.beds[s.key]||0),0))}</b></td><td>100%</td></tr></tbody></table></div></td></tr>`}
     if(s.key===cfNurKey()){const vs=gs.map(g=>cfOf(g));h+=`<tr class="cf-info"><td class="name">${CFL1()}<small class="nn" style="display:block">${CFL2()}</small></td>`+vs.map(v=>`<td><div class="cell na"><b>${F(v)}</b><small>—</small></div></td>`).join('')+(gs.length>1?`<td class="tot"><div class="tl"><span>الموجود</span><b>${F(vs.reduce((a,b)=>a+b,0))}</b></div></td>`:'')+'</tr>'}
   }
   document.getElementById('matrix').innerHTML=h+'</tbody>';
   bindTip(document.getElementById('matrix'));
-  const mxs=document.getElementById('matrix'),mxt=k=>{MXSEL=MXSEL===k?null:k;matrix()};
-  mxs.querySelectorAll('[data-hd]').forEach(e=>{e.onclick=()=>mxt(e.dataset.hd);e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();mxt(e.dataset.hd)}}});
-  mxs.querySelectorAll('[data-hd-x]').forEach(e=>e.onclick=()=>{MXSEL=null;matrix()});
 }
 
 function groupBars(){
@@ -1841,7 +1834,7 @@ function renderAll(){ownPage();nightKpis();comparePage();compareDevPage();criter
 /* معيار الخدمة */
 const modal=document.getElementById('modal');
 function allLabel(k){const s=D.services.find(x=>x.key===k)||D.devices.find(x=>x.key===k);return s?s.label:k}
-function showStd(k){
+function showStd(k,only){
   const T=(a,b)=>LANG==='en'?b:a;
   const st=Object.assign({},D.std[k]||{s:'لم يرد معيار في الملف',pre:'—'},{s:stdText(k)});
   const isDev=!!D.devices.find(x=>x.key===k);
@@ -1849,7 +1842,7 @@ function showStd(k){
   const per=/100,000/.test(st.s)?1e5:/مليون/.test(st.s)?1e6:0;
   const rate=(n,g)=>per?(n/(POP[g]/per)):null;
   const f1=x=>Number.isInteger(x)?String(x):x.toFixed(1);
-  const rows=GOVS.map(g=>{
+  const rows=(only?[only]:GOVS).map(g=>{
     const dn=isDev?devNeed(g,k):null;const cur=isDev?gv(g).dev[k]:gv(g).beds[k], r=isDev?dn.r:gv(g).need[k];
     const s2=isDev?dn.st:status(cur,r);
     let rt='';
@@ -1866,17 +1859,20 @@ function showStd(k){
     return `<tr><td class="gn"><span class="dot" style="background:${GCOL[g]}"></span> ${SH[g]}</td><td>${isD?F(+D.dial.pat[g]||0)+' <small>'+T('مريض','patients')+'</small>':isB?'—':F(POP[g])}</td><td><b>${F(cur)}</b></td><td>${r?rng(r)+(dn&&dn.shared?' <small>(مشترك للوسطى وخانيونس)</small>':'')+(dn&&dn.add?' <small>(إضافي '+rng(dn.add)+')</small>':''):'<span class="nn2">لم يتم تحديد الاحتياج حاليا</span>'}</td><td>${rt||'—'}</td><td>${s2?`<span class="pill ${s2.c}">${s2.icon} ${Math.round(s2.p)}%</span>`:'—'}</td></tr>`+
       fac+(notes.length?`<tr class="nt"><td colspan="6">${notes.map(n=>'ملاحظة من الملف: '+n).join('<br>')}</td></tr>`:'');
   }).join('');
+  let dist='';
+  if(only&&!isDev){const tt=gv(only).beds[k],hl=gv(only).hospitals.filter(x=>(+x.beds[k]||0)>0).sort((a,b)=>(b.beds[k]-a.beds[k])||String(a.name).localeCompare(String(b.name)));
+    dist=`<div class="mxd-box"><div class="mxd-h"><b>${T('توزيع الأسرة على المستشفيات في','Beds by hospital in')} ${GNAME[only]}</b></div><table class="mxd-t"><thead><tr><th>${T('المستشفى','Hospital')}</th><th>${T('عدد الأسرة','Beds')}</th><th>${T('الحصة من المحافظة','Share')}</th></tr></thead><tbody>${hl.map(x=>`<tr><td>${esc(x.name.trim())}${isField(x)?` <small class="nn">(${T('ميداني','field')})</small>`:''}</td><td><b>${F(x.beds[k])}</b></td><td>${tt?Math.round(x.beds[k]/tt*100)+'%':'—'}</td></tr>`).join('')}<tr class="mxd-tot"><td>${T('المجموع','Total')} (${hl.length} ${T('مستشفى','hospitals')})</td><td><b>${F(hl.reduce((a,x)=>a+(+x.beds[k]||0),0))}</b></td><td>100%</td></tr></tbody></table></div>`}
   document.getElementById('mbody').innerHTML=`
    <h3 id="mt">${allLabel(k)}</h3>
    <div class="std"><span>المعيار المعتمد</span><b>${st.s}</b></div>
    <div class="facts"><div><span>العدد قبل الحرب في القطاع</span><b>${st.pre}</b></div>${st.sec?`<div class="wide"><span>على مستوى القطاع</span><b>${st.sec}</b></div>`:''}</div>
-   <div class="scroll"><table class="mt"><thead><tr><th class="name">المحافظة</th><th>${k==='dial'?T('عدد المرضى','Patients'):BIRTHK.includes(k)?T('السكان','Population'):'السكان المفترضون'}</th><th>الموجود (${unit})</th><th>الاحتياج (${unit})</th><th>${per?`المعدل المعتمد لكل ${per===1e5?'100,000':'مليون'}`:'المعدل'}</th><th>التغطية</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="scroll"><table class="mt"><thead><tr><th class="name">المحافظة</th><th>${k==='dial'?T('عدد المرضى','Patients'):BIRTHK.includes(k)?T('السكان','Population'):'السكان المفترضون'}</th><th>الموجود (${unit})</th><th>الاحتياج (${unit})</th><th>${per?`المعدل المعتمد لكل ${per===1e5?'100,000':'مليون'}`:'المعدل'}</th><th>التغطية</th></tr></thead><tbody>${rows}</tbody></table></div>${dist}
    <p class="how">${BIRTHK.includes(k)?T('طريقة الاحتساب: الاحتياج = المعيار × (ولادات المحافظة ÷ 1000)، وولادات المحافظة = إجمالي الولادات × حصتها من السكان'+(k==='kiosk'?'.':'، ثم يُقارن كلٌّ من SCBU وNICU بنصف قيمة معيار الحضانات (50%).')+' عدد الولادات قابل للتعديل من «تحديث البيانات ← السكان والمعايير».','How it is calculated: need = standard × (governorate deliveries ÷ 1000), where governorate deliveries = total deliveries × its population share'+(k==='kiosk'?'.':', then SCBU and NICU are each compared with half of the incubator standard (50%).')+' The number of deliveries can be edited in Update data → Population and standards.'):k==='dial'?T('الاحتياج = عدد المرضى ÷ '+(D.dial.ratio||4)+' (جهاز لكل '+(D.dial.ratio||4)+' مرضى). عدد المرضى لكل محافظة ولكل مرفق من تبويب الغسيل الكلوي.','Need = patients ÷ '+(D.dial.ratio||4)+' (one device per '+(D.dial.ratio||4)+' patients). Patients per governorate and facility are entered in the Dialysis tab.'):ADDNEED.includes(k)?AN_TXT:/^لم يرد/.test(st.s)?'لم يرد في الملف معيار لهذه الخدمة، والاحتياج الظاهر (إن وُجد) مأخوذ كما ورد في الملف. التغطية = الموجود ÷ الاحتياج.':'طريقة الاحتساب: الاحتياج = المعيار × عدد السكان المفترض في المحافظة. يظهر الاحتياج نطاقاً حين يكون عدد السكان نطاقاً. التغطية = الموجود ÷ الاحتياج.'}</p>`;
   modal.hidden=false;document.body.style.overflow='hidden';
   modal.querySelector('.mx').focus();
 }
 function closeStd(){modal.hidden=true;document.body.style.overflow=''}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-std]');if(b){showStd(b.dataset.std);return}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-std]');if(b){showStd(b.dataset.std,b.closest('#matrix')&&active().length===1?active()[0]:null);return}
   if(e.target===modal||e.target.closest('.mx'))closeStd()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)closeStd()});
 
