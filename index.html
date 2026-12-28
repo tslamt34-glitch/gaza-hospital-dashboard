@@ -2200,8 +2200,9 @@ const SB_SK='gaza-sb-session-v1';
 const SB_HASH=(()=>{try{const h=location.hash.slice(1);if(/access_token=/.test(h)){const p=new URLSearchParams(h);return{at:p.get('access_token'),rt:p.get('refresh_token'),type:p.get('type'),ex:+p.get('expires_in')||3600}}}catch(e){}return null})();
 let sbSess=null,sbMeRow=null,sbProf=[],sbPollT=[];
 const sbL=(a,b)=>(typeof LANG!=='undefined'&&LANG==='en')?b:a;
-const sbLoad=()=>{try{return JSON.parse(localStorage.getItem(SB_SK))}catch(e){return null}};
-const sbSave=s=>{sbSess=s;try{s?localStorage.setItem(SB_SK,JSON.stringify(s)):localStorage.removeItem(SB_SK)}catch(e){}};
+try{localStorage.removeItem(SB_SK)}catch(e){}/* الجلسة القديمة المحفوظة بشكل دائم تُحذف */
+const sbLoad=()=>{try{return JSON.parse(sessionStorage.getItem(SB_SK))}catch(e){return null}};
+const sbSave=s=>{sbSess=s;try{s?sessionStorage.setItem(SB_SK,JSON.stringify(s)):sessionStorage.removeItem(SB_SK)}catch(e){}};
 const sbExp=(j)=>({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+((+j.expires_in||3600)*1000)-30000,uid:j.user&&j.user.id});
 function sbUidFromJwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}}
 async function sbRefresh(){
