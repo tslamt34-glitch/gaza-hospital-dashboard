@@ -115,6 +115,7 @@ th,td{padding:7px 10px;text-align:center;white-space:nowrap}
 thead th{position:sticky;top:0;background:var(--surface);font-weight:600;font-size:12.5px;border-bottom:1px solid var(--line);color:var(--fg-2)}
 td.name,th.name{text-align:right;white-space:normal;min-width:150px}
 tbody td{border-bottom:1px solid var(--grid)}
+tr.cath td{background:var(--accent);color:#fff;text-align:start;padding:9px 12px;font-size:15px}tr.cath td small{display:block;font-weight:400;opacity:.85;font-size:12px}tr.cats td{font-weight:700;border-top:2px solid var(--line);background:var(--surface-2);text-align:center}tr.cats td.name{text-align:start}tr.capt td{background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-size:15px}
 tr.grp td{background:var(--surface-2);font-weight:600;font-size:12.5px;color:var(--fg-2);text-align:right;padding:5px 10px}
 .cell{border-radius:6px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;min-width:74px;line-height:1.25}
 .cell b{font-size:15px}
@@ -1103,11 +1104,19 @@ function kpis(){
   document.getElementById('kpis').innerHTML=h;
 }
 
+/* تصنيف الأسرة وفق سياسة تعريف واحتساب الأسرة (MoH/POPDU/PPPGs-7/2026): المبيت / الرعاية اليومية */
+const DAYCARE_KEYS=['er_gen','er_ped','er_ob','er_eye','onc_day','kiosk','dsurg'];
+const bedCat=k=>DAYCARE_KEYS.includes(k)?'day':'inp';
 function matrix(){
-  const gs=active();
+  const T=(a,b)=>LANG==='en'?b:a,gs=active();
   let h=`<thead><tr><th class="name">الخدمة</th>${gs.map(g=>`<th><span class="dot" style="background:${GCOL[g]}"></span> ${SH[g]}</th>`).join('')}${gs.length>1?'<th>الإجمالي</th>':''}</tr></thead><tbody>`;
+  const MXC=[['inp',T('أسرة المبيت','Inpatient Beds'),T('تدخل في القدرة السريرية الرسمية','Counted in official bed capacity')],['day',T('أسرة الرعاية اليومية','Day Care Beds'),T('تدخل في القدرة السريرية الرسمية، وتُقاس بعدد الحالات لا بـ«يوم سريري»','Counted in official bed capacity; measured by cases, not bed-days')]];
+  const catSum=(list,g)=>list.reduce((a,s)=>a+(+gv(g).beds[s.key]||0),0),mxTot=new Array(gs.length).fill(0);
+  for(const [cid,cl,cd] of MXC){
+  const list=D.services.filter(s=>bedCat(s.key)===cid);if(!list.length)continue;
+  h+=`<tr class="cath"><td colspan="${gs.length+2}"><b>${cl}</b><small>${cd}</small></td></tr>`;
   let last='';
-  for(const s of D.services){
+  for(const s of list){
     if(s.group!==last){h+=`<tr class="grp"><td colspan="${gs.length+2}">${s.group}</td></tr>`;last=s.group}
     h+=`<tr><td class="name"><button class="sbtn" type="button" data-std="${s.key}">${s.label}</button></td>`;
     for(const g of gs){
@@ -1121,6 +1130,10 @@ function matrix(){
     h+='</tr>';
     if(s.key===cfNurKey()){const vs=gs.map(g=>cfOf(g));h+=`<tr class="cf-info"><td class="name">${CFL1()}<small class="nn" style="display:block">${CFL2()}</small></td>`+vs.map(v=>`<td><div class="cell na"><b>${F(v)}</b><small>—</small></div></td>`).join('')+(gs.length>1?`<td class="tot"><div class="tl"><span>الموجود</span><b>${F(vs.reduce((a,b)=>a+b,0))}</b></div></td>`:'')+'</tr>'}
   }
+  const cs=gs.map(g=>catSum(list,g));cs.forEach((v,i)=>mxTot[i]+=v);
+  h+=`<tr class="cats"><td class="name">${T('مجموع','Total')} ${cl}</td>${cs.map(v=>`<td><b>${F(v)}</b></td>`).join('')}${gs.length>1?`<td class="tot"><b>${F(cs.reduce((a,b)=>a+b,0))}</b></td>`:''}</tr>`;
+  }
+  h+=`<tr class="cats capt"><td class="name">${T('إجمالي القدرة السريرية (مبيت + رعاية يومية)','Total bed capacity (inpatient + day care)')}</td>${mxTot.map(v=>`<td><b>${F(v)}</b></td>`).join('')}${gs.length>1?`<td class="tot"><b>${F(mxTot.reduce((a,b)=>a+b,0))}</b></td>`:''}</tr>`;
   document.getElementById('matrix').innerHTML=h+'</tbody>';
   bindTip(document.getElementById('matrix'));
 }
